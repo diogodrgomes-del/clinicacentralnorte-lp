@@ -38,9 +38,22 @@ function posicionar(pct) {
   adRange.value = Math.round(pct);
 }
 const pctDoEvento = (e) => { const r = ad.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 100; };
-ad.addEventListener('pointerdown', (e) => { arrastando = true; ad.classList.add('arrastando', 'usado'); ad.setPointerCapture(e.pointerId); posicionar(pctDoEvento(e)); marcarBotao(null); });
-ad.addEventListener('pointermove', (e) => { if (arrastando) posicionar(pctDoEvento(e)); });
-const soltar = () => { if (!arrastando) return; arrastando = false; ad.classList.remove('arrastando'); registrar('antes_depois', { modo: 'arrastar' }); };
+// No celular só começa a arrastar quando o gesto é para o lado; gesto vertical rola a página
+let toqueIni = null;
+function comecarArrastar(e) { arrastando = true; ad.classList.add('arrastando', 'usado'); try { ad.setPointerCapture(e.pointerId); } catch (_) {} posicionar(pctDoEvento(e)); marcarBotao(null); }
+ad.addEventListener('pointerdown', (e) => {
+  if (e.target === adRange) return;
+  if (e.pointerType === 'touch') { toqueIni = { x: e.clientX, y: e.clientY }; return; }
+  comecarArrastar(e);
+});
+ad.addEventListener('pointermove', (e) => {
+  if (arrastando) { posicionar(pctDoEvento(e)); return; }
+  if (!toqueIni) return;
+  const dx = Math.abs(e.clientX - toqueIni.x), dy = Math.abs(e.clientY - toqueIni.y);
+  if (dx > 6 && dx > dy) { toqueIni = null; comecarArrastar(e); }
+  else if (dy > 6) toqueIni = null;
+});
+const soltar = () => { toqueIni = null; if (!arrastando) return; arrastando = false; ad.classList.remove('arrastando'); registrar('antes_depois', { modo: 'arrastar' }); };
 ad.addEventListener('pointerup', soltar);
 ad.addEventListener('pointercancel', soltar);
 
@@ -101,6 +114,8 @@ if ('IntersectionObserver' in window && !reduzMovimento) {
   function reiniciar() { clearInterval(timer); if (!reduzMovimento) timer = setInterval(() => ir(atual + 1), 7000); }
   caixa.addEventListener('mouseenter', () => clearInterval(timer));
   caixa.addEventListener('mouseleave', reiniciar);
+  caixa.addEventListener('focusin', () => clearInterval(timer));
+  caixa.addEventListener('focusout', reiniciar);
   let x0 = null;
   caixa.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
   caixa.addEventListener('touchend', (e) => {
@@ -126,6 +141,7 @@ $$('[data-evento="mapa"], .local__foto').forEach((a) => a.addEventListener('clic
   const faixa = $('#equipe-faixa');
   const trilho = $('#equipe-trilho');
   if (!faixa || !trilho) return;
+  if (reduzMovimento) return; // sem animação: a faixa vira uma rolagem lateral simples (CSS)
 
   $$('.doutor', trilho).forEach((card) => {
     const copia = card.cloneNode(true);
@@ -147,15 +163,29 @@ $$('[data-evento="mapa"], .local__foto').forEach((a) => a.addEventListener('clic
     trilho.style.transform = 'translate3d(' + x + 'px,0,0)';
   }
 
-  let anterior = performance.now();
-  (function quadro(agora) {
+  // Só anima quando a faixa está na tela (economiza bateria do celular)
+  let anterior = performance.now(), rafId = null, naTela = false;
+  function quadro(agora) {
     const dt = Math.min(0.05, (agora - anterior) / 1000);
     anterior = agora;
     if (!(tocando && horizontal)) embalo *= Math.exp(-dt * 2.5);
     x += (base + embalo) * dt;
     aplicar();
-    requestAnimationFrame(quadro);
-  })(anterior);
+    rafId = (naTela && !document.hidden) ? requestAnimationFrame(quadro) : null;
+  }
+  function ligar() {
+    if (naTela && !document.hidden && !rafId) { anterior = performance.now(); rafId = requestAnimationFrame(quadro); }
+  }
+  if ('IntersectionObserver' in window) {
+    // Carrega as fotos um pouco antes de a faixa aparecer, para nenhuma surgir em branco
+    new IntersectionObserver((itens, obs) => {
+      if (!itens[0].isIntersecting) return;
+      $$('img', trilho).forEach((img) => { img.loading = 'eager'; });
+      obs.disconnect();
+    }, { rootMargin: '800px 0px' }).observe(faixa);
+    new IntersectionObserver((itens) => { naTela = itens[0].isIntersecting; ligar(); }).observe(faixa);
+  } else { naTela = true; ligar(); }
+  document.addEventListener('visibilitychange', ligar);
 
   function inicio(cx, cy, mouse) {
     tocando = true; decidido = mouse; horizontal = mouse;
