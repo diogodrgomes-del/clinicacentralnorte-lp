@@ -644,7 +644,7 @@ body { padding-bottom: 0; }
 @media (max-width: 699px) { .ad { aspect-ratio: 4 / 3; } }
 
 /* Nossa história: sem buraco branco no computador e números depois do título no celular */
-#localizacao + .historia { padding-top: 0; }
+#historia + #tratamentos { padding-top: 0; }
 .historia__numeros li { display: flex; flex-direction: column; justify-content: center; }
 .historia__numeros li:last-child strong { font-size: 1.45rem; }
 @media (max-width: 999px) { .historia__numeros { order: 0; } }
@@ -680,3 +680,30 @@ body { padding-bottom: 0; }
   .historia__numeros li:last-child { grid-template-columns: 1fr; }
   .historia__numeros span { margin-top: 0; }
 }
+
+/* Nossa história resumida: primeiro parágrafo + começo do próximo esmaecido, "Ver mais" abre o resto */
+.historia__resto { overflow: hidden; transition: max-height .45s var(--ease); }
+.historia__resto.fechado {
+  max-height: 3.4em;
+  -webkit-mask-image: linear-gradient(#000 0%, rgba(0, 0, 0, .35) 45%, transparent 100%);
+  mask-image: linear-gradient(#000 0%, rgba(0, 0, 0, .35) 45%, transparent 100%);
+}
+.historia__vermais {
+  display: flex; width: fit-content; align-items: center; gap: 6px; min-height: 44px; margin: 2px 0 6px; padding: 6px 2px;
+  border: 0; background: none; cursor: pointer;
+  font-family: var(--f-titulo); font-weight: 700; font-size: 1rem; color: var(--azul);
+}
+.historia__vermais[hidden] { display: none; }
+.historia__vermais .ico { width: 18px; height: 18px; transition: transform .3s var(--ease); }
+.historia__vermais[aria-expanded="true"] .ico { transform: rotate(180deg); }
+.historia__vermais:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.historia__vermais:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; border-radius: 6px; }
+@media (min-width: 1000px) {
+  .historia__grid { align-items: start; }
+  .historia__numeros { grid-template-columns: 1fr 1fr; }
+  .historia__numeros li, .historia__numeros li:last-child { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; gap: 6px; padding: 24px 22px; }
+  .historia__numeros strong { font-size: 2.2rem; }
+  .historia__numeros li:last-child strong { font-size: 1.45rem; }
+}
+.historia__numeros li { align-items: flex-start; text-align: left; }
+.historia__numeros strong, .historia__numeros span { text-align: left; }

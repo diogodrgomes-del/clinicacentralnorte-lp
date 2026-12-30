@@ -255,6 +255,38 @@ function aoRolar() {
 addEventListener('scroll', () => { if (!agendado) { agendado = true; requestAnimationFrame(aoRolar); } }, { passive: true });
 aoRolar();
 
+// Nossa história: mostra o começo e abre o resto em "Ver mais"
+(function () {
+  const resto = $('#historia-resto');
+  const botao = $('.historia__vermais');
+  if (!resto || !botao) return;
+  const texto = $('span', botao);
+  function fechar() {
+    resto.style.maxHeight = resto.scrollHeight + 'px';
+    requestAnimationFrame(() => { resto.classList.add('fechado'); resto.style.maxHeight = ''; });
+    botao.setAttribute('aria-expanded', 'false');
+    texto.textContent = 'Ver mais';
+  }
+  function abrir() {
+    resto.style.maxHeight = resto.scrollHeight + 'px';
+    resto.classList.remove('fechado');
+    botao.setAttribute('aria-expanded', 'true');
+    texto.textContent = 'Ver menos';
+    setTimeout(() => { if (!resto.classList.contains('fechado')) resto.style.maxHeight = 'none'; }, 500);
+    registrar('historia_ver_mais', {});
+  }
+  resto.classList.add('fechado');
+  botao.setAttribute('aria-expanded', 'false');
+  botao.hidden = false;
+  botao.addEventListener('click', () => {
+    if (botao.getAttribute('aria-expanded') === 'true') {
+      fechar();
+      const sec = $('#historia');
+      if (sec.getBoundingClientRect().top < 0) sec.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth' });
+    } else abrir();
+  });
+})();
+
 // FAQ: um aberto por vez
 $$('.faq details').forEach((item, _, todos) => {
   item.addEventListener('toggle', () => { if (item.open) todos.forEach((o) => o !== item && (o.open = false)); });
